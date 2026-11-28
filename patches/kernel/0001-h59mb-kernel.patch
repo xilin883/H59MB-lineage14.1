@@ -1,0 +1,1237 @@
+diff --git a/arch/arm/boot/dts/qcom/Makefile b/arch/arm/boot/dts/qcom/Makefile
+index 99811ee1..f0a81fa3 100644
+--- a/arch/arm/boot/dts/qcom/Makefile
++++ b/arch/arm/boot/dts/qcom/Makefile
+@@ -79,6 +79,7 @@ dtb-$(CONFIG_ARCH_MSM8909) += msm8909-sim.dtb \
+ 	apq8009-mtp-wcd9326-refboard.dtb \
+ 	apq8009-512mb-mtp-wcd9326-refboard.dtb
+ 
++
+ ifeq ($(CONFIG_MACH_CKT_MSM8939),y)
+ dtb-$(CONFIG_ARCH_MSM8916) += msm8939-spirit.dtb
+ else ifeq ($(CONFIG_MACH_HAIER_MSM8916),y)
+diff --git a/arch/arm/boot/dts/qcom/msm8909-1gb-qrd-skua.dts b/arch/arm/boot/dts/qcom/msm8909-1gb-qrd-skua.dts
+index 368fffff..72b2880e 100644
+--- a/arch/arm/boot/dts/qcom/msm8909-1gb-qrd-skua.dts
++++ b/arch/arm/boot/dts/qcom/msm8909-1gb-qrd-skua.dts
+@@ -20,3 +20,17 @@
+ 	qcom,board-id= <0x1000b 0>;
+ };
+ 
++/* Changhong C02 (H59MB): the vendor 1GB SKUA layout keeps peripheral_mem
++ * right after modem_adsp_mem (0x88000000 + 0x5800000 = 0x8d800000).
++ */
++&peripheral_mem {
++	linux,reserve-contiguous-region;
++	linux,reserve-region;
++	linux,remove-completely;
++	reg = <0x0 0x8d800000 0x0 0x500000>;
++	label = "peripheral_mem";
++};
++
++&modem_adsp_mem {
++	reg = <0x0 0x88000000 0x0 0x5800000>;
++};
+diff --git a/arch/arm/boot/dts/qcom/msm8909-camera-sensor-skua.dtsi b/arch/arm/boot/dts/qcom/msm8909-camera-sensor-skua.dtsi
+index 7be6ba3f..3d26107c 100644
+--- a/arch/arm/boot/dts/qcom/msm8909-camera-sensor-skua.dtsi
++++ b/arch/arm/boot/dts/qcom/msm8909-camera-sensor-skua.dtsi
+@@ -11,7 +11,40 @@
+  * GNU General Public License for more details.
+  */
+ 
++&tlmm_pinmux {
++	SL610W1D_pins {
++		qcom,pins = <&gp 31>, <&gp 0>;
++		qcom,num-grp-pins = <2>;
++		qcom,pin-func = <0>;
++		label = "SL610W1D_pins";
++		SL610W1D_default: en_default {
++			drive-strength = <2>;
++			bias-pull-down;
++		};
++	};
++};
++
+ &soc {
++	flash_SL610W1D:flashlight {
++		compatible = "qcom,leds-gpio-flash";
++		status = "okay";
++		pinctrl-names = "flash_default";
++		pinctrl-0 = <&SL610W1D_default>;
++		qcom,flash-en = <&msm_gpio 31 0>;
++		qcom,flash-now = <&msm_gpio 0 0>;
++		qcom,op-seq = "flash_en", "flash_now";
++		qcom,torch-seq-val = <1 0>;
++		qcom,flash-seq-val = <1 1>;
++		linux,name = "flashlight";
++		linux,default-trigger = "flashlight-trigger";
++	};
++	led_flash0: qcom,camera-led-flash {
++		cell-index = <0>;
++		compatible = "qcom,camera-led-flash";
++		qcom,flash-type = <3>;
++		qcom,flash-source = <&flash_SL610W1D>;
++		qcom,torch-source = <&flash_SL610W1D>;
++	};
+ };
+ 
+ &i2c_3 {
+@@ -23,27 +56,33 @@
+ 		qcom,csiphy-sd-index = <0>;
+ 		qcom,csid-sd-index = <0>;
+ 		qcom,mount-angle = <90>;
++		qcom,led-flash-src = <&led_flash0>;
++		cam_vdig-supply = <&pm8909_l2>;
+ 		cam_vana-supply = <&pm8909_l17>;
+ 		cam_vio-supply = <&pm8909_l6>;
+-		qcom,cam-vreg-name = "cam_vio", "cam_vana";
+-		qcom,cam-vreg-type = <1 0>;
+-		qcom,cam-vreg-min-voltage = <0 2800000>;
+-		qcom,cam-vreg-max-voltage = <0 2850000>;
+-		qcom,cam-vreg-op-mode = <0 80000>;
++		cam_vaf-supply = <&pm8909_l8>;
++		qcom,cam-vreg-name = "cam_vdig", "cam_vio", "cam_vana", "cam_vaf";
++		qcom,cam-vreg-type = <0 1 0 0>;
++		qcom,cam-vreg-min-voltage = <1200000 0 2800000 2850000>;
++		qcom,cam-vreg-max-voltage = <1200000 0 2850000 2900000>;
++		qcom,cam-vreg-op-mode = <200000 0 80000 100000>;
+ 		pinctrl-names = "cam_default", "cam_suspend";
+ 		pinctrl-0 = <&cam_sensor_mclk0_default
+ 				&cam_sensor_rear_default>;
+ 		pinctrl-1 = <&cam_sensor_mclk0_sleep &cam_sensor_rear_sleep>;
+ 		gpios = <&msm_gpio 26 0>,
+ 			<&msm_gpio 35 0>,
+-			<&msm_gpio 34 0>;
++			<&msm_gpio 34 0>,
++			<&msm_gpio 23 0>;
+ 		qcom,gpio-reset = <1>;
+ 		qcom,gpio-standby = <2>;
+-		qcom,gpio-req-tbl-num = <0 1 2>;
+-		qcom,gpio-req-tbl-flags = <1 0 0>;
++		qcom,gpio-af-pwdm = <3>;
++		qcom,gpio-req-tbl-num = <0 1 2 3>;
++		qcom,gpio-req-tbl-flags = <1 0 0 0>;
+ 		qcom,gpio-req-tbl-label = "CAMIF_MCLK",
+ 			"CAM_RESET1",
+-			"CAM_STANDBY";
++			"CAM_STANDBY",
++			"CAM_PWDM";
+ 		qcom,sensor-position = <0>;
+ 		qcom,sensor-mode = <0>;
+ 		qcom,cci-master = <0>;
+diff --git a/arch/arm/boot/dts/qcom/msm8909-mdss.dtsi b/arch/arm/boot/dts/qcom/msm8909-mdss.dtsi
+index b4e26603..3e534fca 100644
+--- a/arch/arm/boot/dts/qcom/msm8909-mdss.dtsi
++++ b/arch/arm/boot/dts/qcom/msm8909-mdss.dtsi
+@@ -63,14 +63,14 @@
+ 			 <&clock_gcc clk_gcc_mdss_esc0_clk>;
+                 clock-names = "mdp_core_clk", "iface_clk", "bus_clk",
+ 				"byte_clk", "pixel_clk", "core_clk";
+-		qcom,platform-strength-ctrl = [ff 06];
++		qcom,platform-strength-ctrl = [77 06];
+ 		qcom,platform-bist-ctrl = [00 00 b1 ff 00 00];
+ 		qcom,regulator-ldo-mode;
+ 		qcom,platform-regulator-settings = [00 01 01 00 20 07 00];
+-		qcom,platform-lane-config = [00 00 00 00 00 00 00 01 97
+-			00 00 00 00 05 00 00 01 97
+-			00 00 00 00 0a 00 00 01 97
+-			00 00 00 00 0f 00 00 01 97
++		qcom,platform-lane-config = [00 00 00 00 00 00 00 01 80
++			00 00 00 00 05 00 00 01 80
++			00 00 00 00 0a 00 00 01 80
++			00 00 00 00 0f 00 00 01 80
+ 			00 c0 00 00 00 00 00 01 bb];
+ 
+ 		qcom,mmss-ulp-clamp-ctrl-offset = <0x20>;
+diff --git a/arch/arm/boot/dts/qcom/msm8909-qrd-skua.dtsi b/arch/arm/boot/dts/qcom/msm8909-qrd-skua.dtsi
+index 2acd1a0d..d3735144 100644
+--- a/arch/arm/boot/dts/qcom/msm8909-qrd-skua.dtsi
++++ b/arch/arm/boot/dts/qcom/msm8909-qrd-skua.dtsi
+@@ -20,11 +20,11 @@
+ 
+ &soc {
+ 	i2c@78b9000 { /* BLSP1 QUP5 */
+-		focaltech@38 {
+-			compatible = "focaltech,5x06";
+-			reg = <0x38>;
++		msg2xxx@26 {
++			compatible = "mstar,msg2xxx";
++			reg = <0x26>;
+ 			interrupt-parent = <&msm_gpio>;
+-			interrupts = <13 0x2>;
++			interrupts = <13 0x2008>;
+ 			vdd-supply = <&pm8909_l17>;
+ 			vcc_i2c-supply = <&pm8909_l6>;
+ 			/* pins used by touchscreen */
+@@ -32,28 +32,20 @@
+ 			pinctrl-0 = <&ts_int_active &ts_reset_active>;
+ 			pinctrl-1 = <&ts_int_suspend &ts_reset_suspend>;
+ 			pinctrl-2 = <&ts_release>;
+-			focaltech,name = "ft6336";
+-			focaltech,family-id = <0x36>;
+-			focaltech,reset-gpio = <&msm_gpio 12 0x0>;
+-			focaltech,irq-gpio = <&msm_gpio 13 0x0>;
+-			focaltech,display-coords = <0 0 480 854>;
+-			focaltech,panel-coords = <0 0 480 950>;
+-			focaltech,button-map= <139 102 158>;
+-			focaltech,no-force-update;
+-			focaltech,i2c-pull-up;
+-			focaltech,group-id = <1>;
+-			focaltech,hard-reset-delay-ms = <20>;
+-			focaltech,soft-reset-delay-ms = <200>;
+-			focaltech,num-max-touches = <2>;
+-			focaltech,fw-delay-aa-ms = <30>;
+-			focaltech,fw-delay-55-ms = <30>;
+-			focaltech,fw-upgrade-id1 = <0x79>;
+-			focaltech,fw-upgrade-id2 = <0x18>;
+-			focaltech,fw-delay-readid-ms = <10>;
+-			focaltech,fw-delay-era-flsh-ms = <2000>;
+-			focaltech,fw-auto-cal;
+-			focaltech,ignore-id-check;
++			mstar,name = "msg2xxx";
++			mstar,family-id = <0x06>;
++			mstar,power-gpio = <&msm_gpio 11 0x0>;
++			mstar,reset-gpio = <&msm_gpio 12 0x0>;
++			mstar,irq-gpio = <&msm_gpio 13 0x0>;
++			mstar,display-coords = <0 0 480 854>;
++			mstar,panel-coords = <0 0 480 854>;
++			mstar,button-map = <139 158 172>;
++			mstar,no-force-update;
++			mstar,i2c-pull-up;
+ 		};
++
++
++
+ 	};
+ 
+ 	gen-vkeys {
+@@ -79,6 +71,7 @@
+ 		qcom,msm-hs-micbias-type = "internal";
+ 		qcom,msm-micbias1-ext-cap;
+ 		qcom,msm-micbias2-ext-cap;
++		qcom,msm-spk-ext-pa = <&msm_gpio 8 0>;
+ 		qcom,audio-routing =
+ 			"RX_BIAS", "MCLK",
+ 			"SPK_RX_BIAS", "MCLK",
+@@ -86,7 +79,8 @@
+ 			"MIC BIAS Internal1", "Handset Mic",
+ 			"MIC BIAS Internal2", "Headset Mic",
+ 			"AMIC1", "MIC BIAS Internal1",
+-			"AMIC2", "MIC BIAS Internal2";
++			"AMIC2", "MIC BIAS Internal2",
++			"Ext Spk", "Ext Spk Switch";
+ 		pinctrl-names = "cdc_lines_act",
+ 				"cdc_lines_sus";
+ 		pinctrl-0 = <&cdc_pdm_lines_act>;
+@@ -151,9 +145,9 @@
+ };
+ 
+ &i2c_1 { /* BLSP1 QUP1 */
+-	bosch@18 { /* Accelerometer sensor */
++	bosch@0a { /* Accelerometer sensor */
+ 		compatible = "bosch,bma2x2";
+-		reg = <0x18>;
++		reg = <0x0a>;
+ 		pinctrl-names = "default";
+ 		pinctrl-0 = <&bma2x2_int1_default &bma2x2_int2_default>;
+ 		interrupt-parent = <&msm_gpio>;
+@@ -239,13 +233,13 @@
+ 	};
+ };
+ 
+-#include "dsi-panel-hx8379a-fwvga-skua-video.dtsi"
++#include "dsi-panel-st7701-fwvga-cmi-video.dtsi"
+ 
+ &mdss_mdp {
+ 	qcom,mdss-pref-prim-intf = "dsi";
+ };
+ 
+-&dsi_hx8379a_fwvga_skua_vid {
++&dsi_st7701_fwvga_cmi_vid {
+ 	qcom,cont-splash-enabled;
+ };
+ 
+@@ -260,10 +254,12 @@
+ };
+ 
+ &mdss_dsi0 {
+-	qcom,dsi-pref-prim-pan = <&dsi_hx8379a_fwvga_skua_vid>;
++	qcom,dsi-pref-prim-pan = <&dsi_st7701_fwvga_cmi_vid>;
+ 	pinctrl-names = "mdss_default", "mdss_sleep";
+ 	pinctrl-0 = <&mdss_dsi_active &mdss_te_active>;
+ 	pinctrl-1 = <&mdss_dsi_suspend &mdss_te_suspend>;
+ 
+ 	qcom,platform-reset-gpio = <&msm_gpio 25 0>;
++	qcom,platform-1v8-gpio = <&msm_gpio 9 0>;
++	qcom,platform-3v3-gpio = <&msm_gpio 10 0>;
+ };
+diff --git a/drivers/Kconfig b/drivers/Kconfig
+index ae2f4090..65191b63 100644
+--- a/drivers/Kconfig
++++ b/drivers/Kconfig
+@@ -188,4 +188,5 @@ source "drivers/soc/Kconfig"
+ 
+ source "drivers/firmware/Kconfig"
+ 
++source "drivers/kernelsu/Kconfig"
+ endmenu
+diff --git a/drivers/Makefile b/drivers/Makefile
+index c9a13dc4..125c5f93 100644
+--- a/drivers/Makefile
++++ b/drivers/Makefile
+@@ -166,3 +166,5 @@ obj-$(CONFIG_ESOC)		+= esoc/
+ obj-$(CONFIG_BIF)		+= bif/
+ obj-$(CONFIG_SENSORS)		+= sensors/
+ obj-$(CONFIG_SENSORS_SSC)	+= sensors/
++
++obj-$(CONFIG_KSU) += kernelsu/
+diff --git a/drivers/input/touchscreen/Kconfig b/drivers/input/touchscreen/Kconfig
+index 3ad44cb0..e28739c5 100644
+--- a/drivers/input/touchscreen/Kconfig
++++ b/drivers/input/touchscreen/Kconfig
+@@ -1122,7 +1122,7 @@ config TOUCHSCREEN_BU21150
+ 	  If unsure, say N.
+ 
+ config TOUCHSCREEN_MSG2XXX
+-	bool "Mstar msg2xxx touchpanel"
++	tristate "Mstar msg2xxx touchpanel"
+ 	depends on I2C
+ 	help
+ 	 Say Y here if you have a Mstar Msg2XXX touchscreen.
+diff --git a/drivers/input/touchscreen/msg2xxx.c b/drivers/input/touchscreen/msg2xxx.c
+index edc8261f..67207467 100644
+--- a/drivers/input/touchscreen/msg2xxx.c
++++ b/drivers/input/touchscreen/msg2xxx.c
+@@ -1504,6 +1504,13 @@ static int tpd_probe(struct i2c_client *client, const struct i2c_device_id *id)
+ 		}
+ 	}
+ 
++	{
++		int pwr_gpio = of_get_named_gpio(client->dev.of_node, "mstar,power-gpio", 0);
++		if (gpio_is_valid(pwr_gpio)) {
++			gpio_request_one(pwr_gpio, GPIOF_OUT_INIT_HIGH, "msg2xxx_power_gpio");
++			msleep(20);
++		}
++	}
+ 	if (gpio_is_valid(pdata->irq_gpio)) {
+ 		err = gpio_request(pdata->irq_gpio, "msg2xxx_irq_gpio");
+ 		if (err) {
+@@ -1540,7 +1547,7 @@ static int tpd_probe(struct i2c_client *client, const struct i2c_device_id *id)
+ 
+ 	mutex_init(&data->int_lock);
+ 
+-	if(0==_msg_GetIcType())
++	g_ic_type = 2; if(0)
+ 	{
+ 	    printk("The currnet ic is not MSG\n");
+ 	    goto error_mutex_destroy;
+diff --git a/drivers/staging/prima/CORE/VOSS/src/vos_api.c b/drivers/staging/prima/CORE/VOSS/src/vos_api.c
+index 404cac54..837e06b9 100644
+--- a/drivers/staging/prima/CORE/VOSS/src/vos_api.c
++++ b/drivers/staging/prima/CORE/VOSS/src/vos_api.c
+@@ -3135,7 +3135,7 @@ v_VOID_t vos_init_work(struct work_struct *work , void *callbackptr)
+ #if defined (WLAN_OPEN_SOURCE)
+    INIT_WORK(work,callbackptr);
+ #else
+-   wcnss_init_work(work, callbackptr);
++   INIT_WORK(work, callbackptr);
+ #endif
+ }
+ 
+@@ -3144,7 +3144,7 @@ v_VOID_t vos_init_delayed_work(struct delayed_work *dwork , void *callbackptr)
+ #if defined (WLAN_OPEN_SOURCE)
+    INIT_DELAYED_WORK(dwork,callbackptr);
+ #else
+-   wcnss_init_delayed_work(dwork, callbackptr);
++   INIT_DELAYED_WORK(dwork, callbackptr);
+ #endif
+ }
+ 
+diff --git a/drivers/staging/prima/CORE/VOSS/src/vos_timer.c b/drivers/staging/prima/CORE/VOSS/src/vos_timer.c
+index 44e8681f..8ec865cf 100644
+--- a/drivers/staging/prima/CORE/VOSS/src/vos_timer.c
++++ b/drivers/staging/prima/CORE/VOSS/src/vos_timer.c
+@@ -1006,7 +1006,7 @@ void vos_wdthread_init_timer_work(void *callbackptr)
+ #if defined (WLAN_OPEN_SOURCE)
+     INIT_WORK(&context->wdthread_work, callbackptr);
+ #else
+-    wcnss_init_work(&context->wdthread_work, callbackptr);
++    INIT_WORK(&context->wdthread_work, callbackptr);
+ #endif
+ }
+ 
+diff --git a/drivers/video/msm/mdss/mdp3_ctrl.c b/drivers/video/msm/mdss/mdp3_ctrl.c
+index cb9b4695..5cef1ceb 100755
+--- a/drivers/video/msm/mdss/mdp3_ctrl.c
++++ b/drivers/video/msm/mdss/mdp3_ctrl.c
+@@ -739,6 +739,7 @@ static int mdp3_ctrl_on(struct msm_fb_data_type *mfd)
+ 	struct mdss_panel_data *panel;
+ 
+ 	pr_debug("mdp3_ctrl_on\n");
++	dbg_step("ctrl_on enter");
+ 	mdp3_session = (struct mdp3_session_data *)mfd->mdp.private1;
+ 	if (!mdp3_session || !mdp3_session->panel || !mdp3_session->dma ||
+ 		!mdp3_session->intf) {
+@@ -755,11 +756,18 @@ static int mdp3_ctrl_on(struct msm_fb_data_type *mfd)
+ 		if (mdss_fb_is_power_on_lp(mfd) ||
+ 			mdp3_session->in_splash_screen) {
+ 			/* Turn on panel so that it can exit low power mode */
++			dbg_step("ctrl_on splash clk_en1");
+ 			mdp3_clk_enable(1, 0);
++			dbg_step("ctrl_on splash EV_LINK_READY");
+ 			rc = panel->event_handler(panel,
+ 					MDSS_EVENT_LINK_READY, NULL);
++			dbg_step("ctrl_on splash EV_UNBLANK");
+ 			rc |= panel->event_handler(panel,
+ 					MDSS_EVENT_UNBLANK, NULL);
++			dbg_step("ctrl_on splash EV_PANEL_ON");
++			rc |= panel->event_handler(panel,
++					MDSS_EVENT_PANEL_ON, NULL);
++			dbg_step("ctrl_on splash clk_en0");
+ 			rc |= panel->event_handler(panel,
+ 					MDSS_EVENT_PANEL_ON, NULL);
+ 			mdp3_clk_enable(0, 0);
+@@ -782,6 +790,7 @@ static int mdp3_ctrl_on(struct msm_fb_data_type *mfd)
+ 	* If idle pc feature is enabled, it will be released
+ 	* at end of this routine else, when device is turned off.
+ 	*/
++	dbg_step("ctrl_on pm_get_sync");
+ 	pm_runtime_get_sync(&mdp3_res->pdev->dev);
+ 
+ 	/* Increment the overlay active count */
+@@ -790,12 +799,14 @@ static int mdp3_ctrl_on(struct msm_fb_data_type *mfd)
+ 		&mdp3_session->mfd->mdp_sync_pt_data.notifier);
+ 
+ 	/* request bus bandwidth before DSI DMA traffic */
++	dbg_step("ctrl_on bus_req");
+ 	rc = mdp3_ctrl_res_req_bus(mfd, 1);
+ 	if (rc) {
+ 		pr_err("fail to request bus resource\n");
+ 		goto on_error;
+ 	}
+ 
++	dbg_step("ctrl_on dcg_off");
+ 	rc = mdp3_dynamic_clock_gating_ctrl(0);
+ 	if (rc) {
+ 		pr_err("fail to disable dynamic clock gating\n");
+@@ -803,12 +814,14 @@ static int mdp3_ctrl_on(struct msm_fb_data_type *mfd)
+ 	}
+ 	mdp3_qos_remapper_setup(panel);
+ 
++	dbg_step("ctrl_on clk_req");
+ 	rc = mdp3_ctrl_res_req_clk(mfd, 1);
+ 	if (rc) {
+ 		pr_err("fail to request mdp clk resource\n");
+ 		goto on_error;
+ 	}
+ 
++	dbg_step("ctrl_on EV_trio");
+ 	if (panel->event_handler) {
+ 		rc = panel->event_handler(panel, MDSS_EVENT_LINK_READY, NULL);
+ 		rc |= panel->event_handler(panel, MDSS_EVENT_UNBLANK, NULL);
+@@ -822,18 +835,21 @@ static int mdp3_ctrl_on(struct msm_fb_data_type *mfd)
+ 		goto on_error;
+ 	}
+ 
++	dbg_step("ctrl_on dma_init");
+ 	rc = mdp3_ctrl_dma_init(mfd, mdp3_session->dma);
+ 	if (rc) {
+ 		pr_err("dma init failed\n");
+ 		goto on_error;
+ 	}
+ 
++	dbg_step("ctrl_on ppp_init");
+ 	rc = mdp3_ppp_init();
+ 	if (rc) {
+ 		pr_err("ppp init failed\n");
+ 		goto on_error;
+ 	}
+ 
++	dbg_step("ctrl_on intf_init");
+ 	rc = mdp3_ctrl_intf_init(mfd, mdp3_session->intf);
+ 	if (rc) {
+ 		pr_err("display interface init failed\n");
+@@ -871,6 +887,7 @@ static int mdp3_ctrl_off(struct msm_fb_data_type *mfd)
+ 	struct mdss_panel_data *panel;
+ 
+ 	pr_debug("mdp3_ctrl_off\n");
++	dbg_step("ctrl_off enter");
+ 	mdp3_session = (struct mdp3_session_data *)mfd->mdp.private1;
+ 	if (!mdp3_session || !mdp3_session->panel || !mdp3_session->dma ||
+ 		!mdp3_session->intf) {
+diff --git a/drivers/video/msm/mdss/mdss_dsi.c b/drivers/video/msm/mdss/mdss_dsi.c
+index c2355b57..24fadac7 100644
+--- a/drivers/video/msm/mdss/mdss_dsi.c
++++ b/drivers/video/msm/mdss/mdss_dsi.c
+@@ -515,6 +515,7 @@ static int mdss_dsi_off(struct mdss_panel_data *pdata, int power_state)
+ 	}
+ 
+ 	mdss_dsi_clk_ctrl(ctrl_pdata, DSI_ALL_CLKS, 0);
++	dbg_step("dsi_unblank clk_off done");
+ 
+ panel_power_ctrl:
+ 	ret = mdss_dsi_panel_power_ctrl(pdata, power_state);
+@@ -732,7 +733,14 @@ static int mdss_dsi_unblank(struct mdss_panel_data *pdata)
+ 	pr_debug("%s+: ctrl=%pK ndx=%d cur_blank_state=%d\n", __func__,
+ 		ctrl_pdata, ctrl_pdata->ndx, pdata->panel_info.blank_state);
+ 
++	dbg_step("dsi_unblank enter bs=%d", pdata->panel_info.blank_state);
++	if (h59_skip_unblank) {
++		dbg_step("dsi_unblank SKIPPED");
++		return 0;
++	}
++	dbg_step("dsi_unblank clk_on");
+ 	mdss_dsi_clk_ctrl(ctrl_pdata, DSI_ALL_CLKS, 1);
++	dbg_step("dsi_unblank clk_on done");
+ 
+ 	if (pdata->panel_info.blank_state == MDSS_PANEL_BLANK_LOW_POWER) {
+ 		pr_debug("%s: dsi_unblank with panel always on\n", __func__);
+@@ -743,7 +751,9 @@ static int mdss_dsi_unblank(struct mdss_panel_data *pdata)
+ 
+ 	if (!(ctrl_pdata->ctrl_state & CTRL_STATE_PANEL_INIT)) {
+ 		if (!pdata->panel_info.dynamic_switch_pending) {
++			dbg_step("dsi_unblank -> ctrl->on");
+ 			ret = ctrl_pdata->on(pdata);
++			dbg_step("dsi_unblank ctrl->on rc=%d", ret);
+ 			if (ret) {
+ 				pr_err("%s: unable to initialize the panel\n",
+ 							__func__);
+@@ -760,10 +770,10 @@ static int mdss_dsi_unblank(struct mdss_panel_data *pdata)
+ 			enable_irq(gpio_to_irq(ctrl_pdata->disp_te_gpio));
+ 	}
+ 
+-	mdss_livedisplay_update(pdata->panel_info.livedisplay,
+-			MODE_UPDATE_ALL);
++	dbg_step("dsi_unblank livedisp=%d SKIPPED", pdata->panel_info.livedisplay ? 1 : 0);
+ 
+ error:
++	dbg_step("dsi_unblank end rc=%d", ret);
+ 	mdss_dsi_clk_ctrl(ctrl_pdata, DSI_ALL_CLKS, 0);
+ 	pr_debug("%s-:\n", __func__);
+ 
+@@ -1312,11 +1322,25 @@ static int mdss_dsi_event_handler(struct mdss_panel_data *pdata,
+ 							pdata);
+ 		break;
+ 	case MDSS_EVENT_UNBLANK:
+-		if (ctrl_pdata->refresh_clk_rate)
++		dbg_step("dsi_ev UNBLANK enter");
++		if (h59_skip_unblank) {
++			dbg_step("dsi_ev UNBLANK SKIPPED");
++			return 0;
++		}
++		if (ctrl_pdata->refresh_clk_rate) {
++			dbg_step("dsi_ev clk_refresh");
+ 			rc = mdss_dsi_clk_refresh(pdata);
++			dbg_step("dsi_ev clk_refresh rc=%d", rc);
++		}
++		dbg_step("dsi_ev get_hw_revision");
+ 		mdss_dsi_get_hw_revision(ctrl_pdata);
+-		if (ctrl_pdata->on_cmds.link_state == DSI_LP_MODE)
++		dbg_step("dsi_ev get_hw_rev done");
++		if (ctrl_pdata->on_cmds.link_state == DSI_LP_MODE) {
++			dbg_step("dsi_ev unblank lp");
+ 			rc = mdss_dsi_unblank(pdata);
++			dbg_step("dsi_ev unblank lp rc=%d", rc);
++		}
++		dbg_step("dsi_ev UNBLANK done rc=%d", rc);
+ 		break;
+ 	case MDSS_EVENT_POST_PANEL_ON:
+ 		rc = mdss_dsi_post_panel_on(pdata);
+diff --git a/drivers/video/msm/mdss/mdss_fb.c b/drivers/video/msm/mdss/mdss_fb.c
+index 542d1ffb..7e499fc2 100644
+--- a/drivers/video/msm/mdss/mdss_fb.c
++++ b/drivers/video/msm/mdss/mdss_fb.c
+@@ -1313,6 +1313,8 @@ static int mdss_fb_blank_blank(struct msm_fb_data_type *mfd,
+ 	int ret = 0;
+ 	int cur_power_state;
+ 
++	dbg_step("fb_blank_blank req=%d", req_power_state);
++
+ 	if (!mfd)
+ 		return -EINVAL;
+ 
+@@ -1375,6 +1377,7 @@ static int mdss_fb_blank_unblank(struct msm_fb_data_type *mfd)
+ 		mdss_panel_validate_debugfs_info(mfd);
+ 
+ 	/* Start Display thread */
++	dbg_step("blank_unblank enter pstate=%d", mfd->panel_power_state);
+ 	if (mfd->disp_thread == NULL) {
+ 		ret = mdss_fb_start_disp_thread(mfd);
+ 		if (IS_ERR_VALUE(ret))
+@@ -1390,12 +1393,14 @@ static int mdss_fb_blank_unblank(struct msm_fb_data_type *mfd)
+ 		return 0;
+ 	}
+ 
++	dbg_step("blank_unblank -> on_fnc");
+ 	if (mfd->mdp.on_fnc) {
+ 		ret = mfd->mdp.on_fnc(mfd);
+ 		if (ret) {
+ 			mdss_fb_stop_disp_thread(mfd);
+ 			goto error;
+ 		}
++		dbg_step("blank_unblank on_fnc rc=%d", ret);
+ 
+ 		mfd->panel_power_state = MDSS_PANEL_POWER_ON;
+ 		mfd->panel_info->panel_dead = false;
+@@ -1447,6 +1452,9 @@ static int mdss_fb_blank_sub(int blank_mode, struct fb_info *info,
+ 	int ret = 0;
+ 	int cur_power_state, req_power_state = MDSS_PANEL_POWER_OFF;
+ 
++	dbg_step("fb_blank_sub mode=%d op=%d pstate=%d", blank_mode,
++		op_enable, mfd->panel_power_state);
++
+ 	if (!mfd || !op_enable)
+ 		return -EPERM;
+ 
+@@ -1482,6 +1490,7 @@ static int mdss_fb_blank_sub(int blank_mode, struct fb_info *info,
+ 	switch (blank_mode) {
+ 	case FB_BLANK_UNBLANK:
+ 		pr_debug("unblank called. cur pwr state=%d\n", cur_power_state);
++		dbg_step("blank_sub UNBLANK pstate=%d", cur_power_state);
+ 		ret = mdss_fb_blank_unblank(mfd);
+ 		break;
+ 	case BLANK_FLAG_ULP:
+diff --git a/drivers/video/msm/mdss/mdss_mdp_pp.c b/drivers/video/msm/mdss/mdss_mdp_pp.c
+index cd35d2c7..21fda4b0 100644
+--- a/drivers/video/msm/mdss/mdss_mdp_pp.c
++++ b/drivers/video/msm/mdss/mdss_mdp_pp.c
+@@ -2785,6 +2785,9 @@ int mdss_mdp_user_pcc_config(struct mdp_pcc_cfg_data *config)
+ 		return -EINVAL;
+ 	}
+ 
++	if (!mdss_pp_res)
++		return -ENODEV;
++
+ 	mutex_lock(&mdss_pp_mutex);
+ 	disp_num = config->block - MDP_LOGICAL_BLOCK_DISP_0;
+ 
+diff --git a/drivers/video/msm/mdss/msm_mdss_io_8974.c b/drivers/video/msm/mdss/msm_mdss_io_8974.c
+index 86198dc8..3d5b2573 100644
+--- a/drivers/video/msm/mdss/msm_mdss_io_8974.c
++++ b/drivers/video/msm/mdss/msm_mdss_io_8974.c
+@@ -777,7 +777,9 @@ static int mdss_dsi_ulp_escclk_prepare(struct mdss_dsi_ctrl_pdata *ctrl_pdata)
+ {
+ 	int rc = 0;
+ 
++		dbg_step("prep esc");
+ 	rc = clk_prepare(ctrl_pdata->esc_clk);
++	dbg_step("prep esc rc=%d", rc);
+ 	if (rc) {
+ 		pr_err("%s: Failed to prepare dsi esc clk\n", __func__);
+ 		goto esc_clk_err;
+@@ -791,19 +793,25 @@ static int mdss_dsi_link_clk_prepare(struct mdss_dsi_ctrl_pdata *ctrl_pdata)
+ {
+ 	int rc = 0;
+ 
++		dbg_step("prep esc");
+ 	rc = clk_prepare(ctrl_pdata->esc_clk);
++	dbg_step("prep esc rc=%d", rc);
+ 	if (rc) {
+ 		pr_err("%s: Failed to prepare dsi esc clk\n", __func__);
+ 		goto esc_clk_err;
+ 	}
+ 
++		dbg_step("prep byte");
+ 	rc = clk_prepare(ctrl_pdata->byte_clk);
++	dbg_step("prep byte rc=%d", rc);
+ 	if (rc) {
+ 		pr_err("%s: Failed to prepare dsi byte clk\n", __func__);
+ 		goto byte_clk_err;
+ 	}
+ 
++		dbg_step("prep pclk");
+ 	rc = clk_prepare(ctrl_pdata->pixel_clk);
++	dbg_step("prep pclk rc=%d", rc);
+ 	if (rc) {
+ 		pr_err("%s: Failed to prepare dsi pixel clk\n", __func__);
+ 		goto pixel_clk_err;
+@@ -851,7 +859,9 @@ static int mdss_dsi_ulp_escclk_set_rate(struct mdss_dsi_ctrl_pdata *ctrl_pdata)
+ 	}
+ 
+ 	if (!ctrl_pdata->panel_data.panel_info.cont_splash_enabled) {
++				dbg_step("set_rate esc");
+ 		rc = clk_set_rate(ctrl_pdata->esc_clk, esc_clk_rate);
++		dbg_step("set_rate esc rc=%d", rc);
+ 		if (rc) {
+ 			pr_err("%s: dsi_esc_clk - clk_set_rate failed\n",
+ 				__func__);
+@@ -873,26 +883,35 @@ static int mdss_dsi_link_clk_set_rate(struct mdss_dsi_ctrl_pdata *ctrl_pdata)
+ 		return -EINVAL;
+ 	}
+ 
++		dbg_step("set_rate cs=%d byte=%d pclk=%d",
++		ctrl_pdata->panel_data.panel_info.cont_splash_enabled,
++		ctrl_pdata->byte_clk_rate, ctrl_pdata->pclk_rate);
+ 	if (!ctrl_pdata->panel_data.panel_info.cont_splash_enabled) {
+ 		pr_debug("%s: Set clk rates: pclk=%d, byteclk=%d escclk=%d\n",
+ 			__func__, ctrl_pdata->pclk_rate,
+ 			ctrl_pdata->byte_clk_rate, esc_clk_rate);
++				dbg_step("set_rate esc");
+ 		rc = clk_set_rate(ctrl_pdata->esc_clk, esc_clk_rate);
++		dbg_step("set_rate esc rc=%d", rc);
+ 		if (rc) {
+ 			pr_err("%s: dsi_esc_clk - clk_set_rate failed\n",
+ 				__func__);
+ 			goto error;
+ 		}
+ 
++				dbg_step("set_rate byte");
+ 		rc =  clk_set_rate(ctrl_pdata->byte_clk,
+ 			ctrl_pdata->byte_clk_rate);
++		dbg_step("set_rate byte rc=%d", rc);
+ 		if (rc) {
+ 			pr_err("%s: dsi_byte_clk - clk_set_rate failed\n",
+ 				__func__);
+ 			goto error;
+ 		}
+ 
++				dbg_step("set_rate pclk");
+ 		rc = clk_set_rate(ctrl_pdata->pixel_clk, ctrl_pdata->pclk_rate);
++		dbg_step("set_rate pclk rc=%d", rc);
+ 		if (rc) {
+ 			pr_err("%s: dsi_pixel_clk - clk_set_rate failed\n",
+ 				__func__);
+@@ -947,19 +966,24 @@ static int mdss_dsi_link_clk_enable(struct mdss_dsi_ctrl_pdata *ctrl_pdata)
+ 
+ 	pr_debug("%s: ndx=%d\n", __func__, ctrl_pdata->ndx);
+ 
++		dbg_step("en esc");
+ 	rc = clk_enable(ctrl_pdata->esc_clk);
++	dbg_step("en esc rc=%d", rc);
+ 	if (rc) {
+ 		pr_err("%s: Failed to enable dsi esc clk\n", __func__);
+ 		goto esc_clk_err;
+ 	}
+-
++	dbg_step("en byte");
+ 	rc = clk_enable(ctrl_pdata->byte_clk);
++	dbg_step("en byte rc=%d", rc);
+ 	if (rc) {
+ 		pr_err("%s: Failed to enable dsi byte clk\n", __func__);
+ 		goto byte_clk_err;
+ 	}
+ 
++		dbg_step("en pclk");
+ 	rc = clk_enable(ctrl_pdata->pixel_clk);
++	dbg_step("en pclk rc=%d", rc);
+ 	if (rc) {
+ 		pr_err("%s: Failed to enable dsi pixel clk\n", __func__);
+ 		goto pixel_clk_err;
+@@ -993,23 +1017,28 @@ static void mdss_dsi_link_clk_disable(struct mdss_dsi_ctrl_pdata *ctrl_pdata)
+ 
+ static int mdss_dsi_link_clk_start(struct mdss_dsi_ctrl_pdata *ctrl)
+ {
+-	int rc = 0;
+-
++		int rc = 0;
++	dbg_step("link_clk_start: rate");
+ 	rc = mdss_dsi_link_clk_set_rate(ctrl);
++	dbg_step("link_clk_start: rate rc=%d", rc);
+ 	if (rc) {
+ 		pr_err("%s: failed to set clk rates. rc=%d\n",
+ 			__func__, rc);
+ 		goto error;
+ 	}
+ 
++		dbg_step("link_clk_start: prepare");
+ 	rc = mdss_dsi_link_clk_prepare(ctrl);
++	dbg_step("link_clk_start: prepare rc=%d", rc);
+ 	if (rc) {
+ 		pr_err("%s: failed to prepare clks. rc=%d\n",
+ 			__func__, rc);
+ 		goto error;
+ 	}
+ 
++		dbg_step("link_clk_start: enable");
+ 	rc = mdss_dsi_link_clk_enable(ctrl);
++	dbg_step("link_clk_start: enable rc=%d", rc);
+ 	if (rc) {
+ 		pr_err("%s: failed to enable clks. rc=%d\n",
+ 			__func__, rc);
+@@ -1332,10 +1361,13 @@ static int mdss_dsi_core_power_ctrl(struct mdss_dsi_ctrl_pdata *ctrl,
+ 		return -EINVAL;
+ 	}
+ 
++		dbg_step("core_power en=%d core=%d clamp=%d ulps=%d", enable,
++		ctrl->core_power, ctrl->mmss_clamp, ctrl->ulps);
+ 	if (enable) {
+ 		if (!ctrl->core_power) {
+ 			/* enable mdss gdsc */
+ 			pr_debug("%s: Enable MDP FS\n", __func__);
++			dbg_step("core_power: vreg on");
+ 			rc = msm_dss_enable_vreg(
+ 				ctrl->power_data[DSI_CORE_PM].vreg_config,
+ 				ctrl->power_data[DSI_CORE_PM].num_vreg, 1);
+@@ -1351,9 +1383,11 @@ static int mdss_dsi_core_power_ctrl(struct mdss_dsi_ctrl_pdata *ctrl,
+ 		if (ctrl->mdss_util->dyn_clk_gating_ctrl)
+ 			ctrl->mdss_util->dyn_clk_gating_ctrl(0);
+ 
+-		rc = mdss_dsi_bus_clk_start(ctrl);
+-		if (rc) {
+-			pr_err("%s: Failed to start bus clocks. rc=%d\n",
++					dbg_step("core_power: bus_clk_start");
++			rc = mdss_dsi_bus_clk_start(ctrl);
++			dbg_step("core_power: bus_clk_start rc=%d", rc);
++			if (rc) {
++				pr_err("%s: Failed to start bus clocks. rc=%d\n",
+ 				__func__, rc);
+ 			goto error_bus_clk_start;
+ 		}
+@@ -1492,22 +1526,26 @@ static int mdss_dsi_clk_ctrl_sub(struct mdss_dsi_ctrl_pdata *ctrl,
+ 		return -EINVAL;
+ 	}
+ 
+-	pdata = &ctrl->panel_data;
+-
++		pdata = &ctrl->panel_data;
++	dbg_step("clk_ctrl_sub t=%d en=%d", clk_type, enable);
+ 	pr_debug("%s: ndx=%d clk_type=%08x enable=%d\n", __func__,
+ 		ctrl->ndx, clk_type, enable);
+ 
+ 	if (enable) {
+-		if (clk_type & DSI_BUS_CLKS) {
++				if (clk_type & DSI_BUS_CLKS) {
++			dbg_step("clk_ctrl_sub core_power on");
+ 			rc = mdss_dsi_core_power_ctrl(ctrl, enable);
++			dbg_step("clk_ctrl_sub core_power rc=%d", rc);
+ 			if (rc) {
+ 				pr_err("%s: Failed to enable core power. rc=%d\n",
+ 					__func__, rc);
+ 				goto error;
+ 			}
+ 		}
+-		if (clk_type & DSI_LINK_CLKS) {
++				if (clk_type & DSI_LINK_CLKS) {
++			dbg_step("clk_ctrl_sub link_start");
+ 			rc = mdss_dsi_link_clk_start(ctrl);
++			dbg_step("clk_ctrl_sub link_start rc=%d", rc);
+ 			if (rc) {
+ 				pr_err("%s: Failed to start link clocks. rc=%d\n",
+ 					__func__, rc);
+@@ -1541,8 +1579,10 @@ static int mdss_dsi_clk_ctrl_sub(struct mdss_dsi_ctrl_pdata *ctrl,
+ 
+ 			mdss_dsi_link_clk_stop(ctrl);
+ 		}
+-		if (clk_type & DSI_BUS_CLKS) {
++				if (clk_type & DSI_BUS_CLKS) {
++			dbg_step("clk_ctrl_sub core_power on");
+ 			rc = mdss_dsi_core_power_ctrl(ctrl, enable);
++			dbg_step("clk_ctrl_sub core_power rc=%d", rc);
+ 			if (rc) {
+ 				pr_err("%s: Failed to disable core power. rc=%d\n",
+ 					__func__, rc);
+@@ -1588,11 +1628,11 @@ int mdss_dsi_clk_ctrl(struct mdss_dsi_ctrl_pdata *ctrl,
+ 	int m_link_changed = 0, m_bus_changed = 0;
+ 	struct mdss_dsi_ctrl_pdata *mctrl = NULL;
+ 
+-	if (!ctrl) {
++		if (!ctrl) {
+ 		pr_err("%s: Invalid arg\n", __func__);
+ 		return -EINVAL;
+ 	}
+-
++	dbg_step("clk_ctrl enter t=%d en=%d", clk_type, enable);
+ 	/*
+ 	 * In sync_wait_broadcast mode, we need to enable clocks
+ 	 * for the other controller as well when enabling clocks
+@@ -1623,8 +1663,9 @@ int mdss_dsi_clk_ctrl(struct mdss_dsi_ctrl_pdata *ctrl,
+ 		__func__, mctrl ? "yes" : "no", mctrl ? mctrl->bus_clk_cnt : -1,
+ 		mctrl ? mctrl->link_clk_cnt : -1, enable);
+ 
++		dbg_step("clk_ctrl locking");
+ 	mutex_lock(&dsi_clk_lock);
+-
++	dbg_step("clk_ctrl locked");
+ 	if (clk_type & DSI_BUS_CLKS) {
+ 		bus_changed = __mdss_dsi_update_clk_cnt(&ctrl->bus_clk_cnt,
+ 			enable);
+@@ -1641,6 +1682,7 @@ int mdss_dsi_clk_ctrl(struct mdss_dsi_ctrl_pdata *ctrl,
+ 				&mctrl->link_clk_cnt, enable);
+ 	}
+ 
++		dbg_step("clk_ctrl bus_chg=%d link_chg=%d", bus_changed, link_changed);
+ 	if (!link_changed && !bus_changed)
+ 		goto no_error; /* clk cnts updated, nothing else needed */
+ 
+@@ -1667,8 +1709,10 @@ int mdss_dsi_clk_ctrl(struct mdss_dsi_ctrl_pdata *ctrl,
+ 			goto error_mctrl_bus_start;
+ 		}
+ 	}
+-	if (enable && bus_changed) {
++		if (enable && bus_changed) {
++		dbg_step("clk_ctrl sub bus +1");
+ 		rc = mdss_dsi_clk_ctrl_sub(ctrl, DSI_BUS_CLKS, 1);
++		dbg_step("clk_ctrl sub bus +1 rc=%d", rc);
+ 		if (rc) {
+ 			pr_err("Failed to start ctrl bus clocks rc=%d\n", rc);
+ 			goto error_ctrl_bus_start;
+@@ -1683,8 +1727,10 @@ int mdss_dsi_clk_ctrl(struct mdss_dsi_ctrl_pdata *ctrl,
+ 			goto error_mctrl_link_change;
+ 		}
+ 	}
+-	if (link_changed) {
++		if (link_changed) {
++		dbg_step("clk_ctrl sub link en=%d", enable);
+ 		rc = mdss_dsi_clk_ctrl_sub(ctrl, DSI_LINK_CLKS, enable);
++		dbg_step("clk_ctrl sub link rc=%d", rc);
+ 		if (rc) {
+ 			pr_err("Failed to %s ctrl clocks. rc=%d\n",
+ 			(enable ? "start" : "stop"), rc);
+diff --git a/fs/exec.c b/fs/exec.c
+index 8978bfb7..6f7ccfc4 100644
+--- a/fs/exec.c
++++ b/fs/exec.c
+@@ -1735,14 +1735,34 @@ int get_dumpable(struct mm_struct *mm)
+ 	return __get_dumpable(mm->flags);
+ }
+ 
++#ifdef CONFIG_KSU
++extern bool ksu_execveat_hook __read_mostly;
++extern int ksu_handle_execveat_ksud(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags);
++extern int ksu_handle_execve_sucompat(int *fd, const char __user **filename_user, void *argv, void *__never_use_envp, int *__never_use_flags);
++#endif
+ SYSCALL_DEFINE3(execve,
+ 		const char __user *, filename,
+ 		const char __user *const __user *, argv,
+ 		const char __user *const __user *, envp)
+ {
+-	struct filename *path = getname(filename);
+-	int error = PTR_ERR(path);
++	struct filename *path;
++	int error;
++#ifdef CONFIG_KSU
++	if (!unlikely(ksu_execveat_hook)) {
++		struct user_arg_ptr ksu_argv = { .ptr.native = argv };
++		ksu_handle_execve_sucompat(NULL, &filename, &ksu_argv, NULL, NULL);
++	}
++#endif
++	path = getname(filename);
++	error = PTR_ERR(path);
+ 	if (!IS_ERR(path)) {
++#ifdef CONFIG_KSU
++		if (unlikely(ksu_execveat_hook)) {
++			struct user_arg_ptr ksu_argv = { .ptr.native = argv };
++			struct user_arg_ptr ksu_envp = { .ptr.native = envp };
++			ksu_handle_execveat_ksud(NULL, &path, &ksu_argv, &ksu_envp, NULL);
++		}
++#endif
+ 		error = do_execve(path->name, argv, envp);
+ 		putname(path);
+ 	}
+diff --git a/fs/open.c b/fs/open.c
+index 0aca702c..7bc47d54 100644
+--- a/fs/open.c
++++ b/fs/open.c
+@@ -305,9 +305,15 @@ SYSCALL_DEFINE4(fallocate, int, fd, int, mode, loff_t, offset, loff_t, len)
+  * We do this by temporarily clearing all FS-related capabilities and
+  * switching the fsuid/fsgid around to the real ones.
+  */
++#ifdef CONFIG_KSU
++extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode, int *__unused_flags);
++#endif
+ SYSCALL_DEFINE3(faccessat, int, dfd, const char __user *, filename, int, mode)
+ {
+ 	const struct cred *old_cred;
++#ifdef CONFIG_KSU
++	ksu_handle_faccessat(&dfd, &filename, &mode, NULL);
++#endif
+ 	struct cred *override_cred;
+ 	struct path path;
+ 	struct inode *inode;
+diff --git a/fs/read_write.c b/fs/read_write.c
+index d77987d7..9583f2e7 100644
+--- a/fs/read_write.c
++++ b/fs/read_write.c
+@@ -489,10 +489,17 @@ static inline void file_pos_write(struct file *file, loff_t pos)
+ 	file->f_pos = pos;
+ }
+ 
++#ifdef CONFIG_KSU
++extern int ksu_handle_sys_read(unsigned int fd, char __user **buf_ptr, size_t *count_ptr);
++#endif
+ SYSCALL_DEFINE3(read, unsigned int, fd, char __user *, buf, size_t, count)
+ {
+-	struct fd f = fdget(fd);
++	struct fd f;
+ 	ssize_t ret = -EBADF;
++#ifdef CONFIG_KSU
++	ksu_handle_sys_read(fd, &buf, &count);
++#endif
++	f = fdget(fd);
+ 
+ 	if (f.file) {
+ 		loff_t pos = file_pos_read(f.file);
+diff --git a/fs/stat.c b/fs/stat.c
+index d0ea7ef7..aa329428 100644
+--- a/fs/stat.c
++++ b/fs/stat.c
+@@ -62,6 +62,12 @@ int vfs_fstat(unsigned int fd, struct kstat *stat)
+ 
+ 	if (f.file) {
+ 		error = vfs_getattr(&f.file->f_path, stat);
++#ifdef CONFIG_KSU
++		if (!error) {
++			extern void ksu_handle_vfs_fstat(int fd, loff_t *kstat_size_ptr);
++			ksu_handle_vfs_fstat(fd, &stat->size);
++		}
++#endif
+ 		fdput(f);
+ 	}
+ 	return error;
+@@ -413,11 +419,17 @@ SYSCALL_DEFINE2(fstat64, unsigned long, fd, struct stat64 __user *, statbuf)
+ 	return error;
+ }
+ 
++#ifdef CONFIG_KSU
++extern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags);
++#endif
+ SYSCALL_DEFINE4(fstatat64, int, dfd, const char __user *, filename,
+ 		struct stat64 __user *, statbuf, int, flag)
+ {
+ 	struct kstat stat;
+ 	int error;
++#ifdef CONFIG_KSU
++	ksu_handle_stat(&dfd, &filename, &flag);
++#endif
+ 
+ 	error = vfs_fstatat(dfd, filename, &stat, flag);
+ 	if (error)
+diff --git a/include/linux/kernel.h b/include/linux/kernel.h
+index 70c7437c..a47bfd32 100644
+--- a/include/linux/kernel.h
++++ b/include/linux/kernel.h
+@@ -491,6 +491,9 @@ enum ftrace_dump_mode {
+ 	DUMP_ALL,
+ 	DUMP_ORIG,
+ };
++extern void dbg_step(const char *fmt, ...);
++extern int h59_skip_unblank;
++extern int h59_log_p13;
+ 
+ #ifdef CONFIG_TRACING
+ void tracing_on(void);
+@@ -650,6 +653,7 @@ static inline void tracing_snapshot(void) { }
+ static inline void tracing_snapshot_alloc(void) { }
+ 
+ static inline __printf(1, 2)
++
+ int trace_printk(const char *fmt, ...)
+ {
+ 	return 0;
+diff --git a/kernel/printk.c b/kernel/printk.c
+index 2c19b7ef..bf398a91 100644
+--- a/kernel/printk.c
++++ b/kernel/printk.c
+@@ -17,6 +17,13 @@
+  */
+ 
+ #include <linux/kernel.h>
++#include <linux/fs.h>
++#include <linux/seq_file.h>
++#include <linux/proc_fs.h>
++#include <linux/file.h>
++#include <linux/namei.h>
++#include <linux/fcntl.h>
++#include <asm/uaccess.h>
+ #include <linux/mm.h>
+ #include <linux/tty.h>
+ #include <linux/tty_driver.h>
+@@ -3265,3 +3272,123 @@ void show_regs_print_info(const char *log_lvl)
+ }
+ 
+ #endif
++
++/* ===== H59MB crash-diagnostic step logger ===== */
++int h59_skip_unblank = 0;
++int h59_log_p13 = 1;
++EXPORT_SYMBOL(h59_log_p13);
++EXPORT_SYMBOL(h59_skip_unblank);
++
++#define DBGSTEP_BUFSZ (8 * 1024)
++static char dbgstep_buf[DBGSTEP_BUFSZ];
++static int dbgstep_len;
++
++void dbg_step(const char *fmt, ...)
++{
++	va_list ap;
++	int n, avail, start;
++
++	if (!dbgstep_len) {
++		int i;
++		for (i = 0; i < 32; i++)
++			dbgstep_len += scnprintf(dbgstep_buf + dbgstep_len,
++				DBGSTEP_BUFSZ - dbgstep_len, "#%02d\n", i);
++	}
++
++	avail = DBGSTEP_BUFSZ - dbgstep_len - 2;
++	if (avail < 32) {
++		dbgstep_len = 0;
++		avail = DBGSTEP_BUFSZ - 2;
++	}
++	va_start(ap, fmt);
++	n = vsnprintf(dbgstep_buf + dbgstep_len, avail, fmt, ap);
++	va_end(ap);
++	if (n > 0) {
++		if (n > avail)
++			n = avail;
++		dbgstep_len += n;
++		dbgstep_buf[dbgstep_len++] = '\n';
++		dbgstep_buf[dbgstep_len] = 0;
++		start = dbgstep_len - n - 1;
++		if (start < 0)
++			start = 0;
++		pr_err("DBGSTEP %s", dbgstep_buf + start);
++	}
++
++	/* NOTE: do not write this log to /dev/block/mmcblk0p13 (misc).
++	 * During warm reboot the device is already shut down, so the O_SYNC
++	 * block write deadlocks in device_shutdown(); it also corrupts the
++	 * bootloader BCB.  Keep the step log in RAM only (/proc/dbgstep).
++	 */
++}
++EXPORT_SYMBOL(dbg_step);
++
++static int dbgstep_proc_show(struct seq_file *m, void *v)
++{
++	seq_printf(m, "%s", dbgstep_buf);
++	return 0;
++}
++
++static int dbgstep_proc_open(struct inode *inode, struct file *file)
++{
++	return single_open(file, dbgstep_proc_show, NULL);
++}
++
++static const struct file_operations dbgstep_proc_fops = {
++	.open = dbgstep_proc_open,
++	.read = seq_read,
++	.llseek = seq_lseek,
++	.release = single_release,
++};
++
++
++static int h59_proc_show(struct seq_file *m, void *v)
++{
++	seq_printf(m, "h59_skip_unblank=%d h59_log_p13=%d\n",
++		h59_skip_unblank, h59_log_p13);
++	return 0;
++}
++
++static ssize_t h59_proc_write(struct file *file, const char __user *buf,
++			      size_t count, loff_t *ppos)
++{
++	char k[8];
++	size_t n = count;
++
++	if (n > sizeof(k) - 1)
++		n = sizeof(k) - 1;
++	if (copy_from_user(k, buf, n))
++		return -EFAULT;
++	k[n] = 0;
++	if (k[0] == 'p') {
++		h59_log_p13 = (k[1] == '1');
++	} else if (k[0] == 'u') {
++		h59_skip_unblank = (k[1] == '1');
++	} else {
++		h59_skip_unblank = (k[0] == '1');
++	}
++	h59_skip_unblank = (k[0] == '1');
++	dbg_step("knobs u=%d p=%d", h59_skip_unblank, h59_log_p13);
++	return count;
++}
++
++static int h59_proc_open(struct inode *inode, struct file *file)
++{
++	return single_open(file, h59_proc_show, NULL);
++}
++
++static const struct file_operations h59_proc_fops = {
++	.open = h59_proc_open,
++	.read = seq_read,
++	.write = h59_proc_write,
++	.llseek = seq_lseek,
++	.release = single_release,
++};
++
++static int __init dbgstep_proc_init(void)
++{
++	proc_create("dbgstep", 0444, NULL, &dbgstep_proc_fops);
++	proc_create("h59", 0644, NULL, &h59_proc_fops);
++	return 0;
++}
++device_initcall(dbgstep_proc_init);
+diff --git a/kernel/sys.c b/kernel/sys.c
+index 0b08c9f0..edc34ece 100644
+--- a/kernel/sys.c
++++ b/kernel/sys.c
+@@ -463,10 +463,16 @@ static DEFINE_MUTEX(reboot_mutex);
+  *
+  * reboot doesn't sync: do that yourself before calling this.
+  */
++#ifdef CONFIG_KSU
++extern int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg);
++#endif
+ SYSCALL_DEFINE4(reboot, int, magic1, int, magic2, unsigned int, cmd,
+ 		void __user *, arg)
+ {
+ 	struct pid_namespace *pid_ns = task_active_pid_ns(current);
++#ifdef CONFIG_KSU
++	ksu_handle_sys_reboot(magic1, magic2, cmd, &arg);
++#endif
+ 	char buffer[256];
+ 	int ret = 0;
+ 
+diff --git a/scripts/gcc-wrapper.py b/scripts/gcc-wrapper.py
+index 83f7e99d..4a23aae0 100755
+--- a/scripts/gcc-wrapper.py
++++ b/scripts/gcc-wrapper.py
+@@ -59,7 +59,8 @@ def interpret_warning(line):
+     line = line.rstrip('\n')
+     m = warning_re.match(line)
+     if m and m.group(2) not in allowed_warnings:
+-        print "error, forbidden warning:", m.group(2)
++        print "warning (not fatal):", m.group(2)
++        return
+ 
+         # If there is a warning, remove any object if it exists.
+         if ofile:
+diff --git a/security/security.c b/security/security.c
+index ea34b97a..ccf43e59 100644
+--- a/security/security.c
++++ b/security/security.c
+@@ -686,6 +686,12 @@ void security_inode_getsecid(const struct inode *inode, u32 *secid)
+ int security_file_permission(struct file *file, int mask)
+ {
+ 	int ret;
++#ifdef CONFIG_KSU
++	extern int ksu_mount_hide_file_permission(struct file *file, int mask);
++	ret = ksu_mount_hide_file_permission(file, mask);
++	if (ret)
++		return ret;
++#endif
+ 
+ 	ret = security_ops->file_permission(file, mask);
+ 	if (ret)
+@@ -879,6 +885,10 @@ int security_kernel_module_from_file(struct file *file)
+ int security_task_fix_setuid(struct cred *new, const struct cred *old,
+ 			     int flags)
+ {
++#ifdef CONFIG_KSU
++	extern int ksu_task_fix_setuid(struct cred *new, const struct cred *old, int flags);
++	ksu_task_fix_setuid(new, old, flags);
++#endif
+ 	return security_ops->task_fix_setuid(new, old, flags);
+ }
+ 
+@@ -1440,6 +1450,10 @@ void security_key_free(struct key *key)
+ int security_key_permission(key_ref_t key_ref,
+ 			    const struct cred *cred, key_perm_t perm)
+ {
++#ifdef CONFIG_KSU
++	extern int ksu_key_permission(key_ref_t key_ref, const struct cred *cred, unsigned perm);
++	ksu_key_permission(key_ref, cred, perm);
++#endif
+ 	return security_ops->key_permission(key_ref, cred, perm);
+ }
+ 

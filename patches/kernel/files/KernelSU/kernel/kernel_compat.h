@@ -1,0 +1,355 @@
+#ifndef __KSU_H_KERNEL_COMPAT
+#define __KSU_H_KERNEL_COMPAT
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 18, 0)
+#ifndef READ_ONCE
+#define READ_ONCE(x) ACCESS_ONCE(x)
+#endif
+#ifndef WRITE_ONCE
+#define WRITE_ONCE(x, val) (ACCESS_ONCE(x) = (val))
+#endif
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 17, 0)
+static inline char *ksu_strchrnul(const char *s, int c)
+{
+    while (*s && *s != (char)c)
+        s++;
+    return (char *)s;
+}
+#define strchrnul ksu_strchrnul
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 15, 0)
+static inline char *ksu_bin2hex(char *dst, const void *src, size_t count)
+{
+    const unsigned char *_src = src;
+    while (count--)
+        dst = pack_hex_byte(dst, *_src++);
+    return dst;
+}
+#define bin2hex ksu_bin2hex
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0)
+#ifndef d_inode
+#define d_inode(d) ((d)->d_inode)
+#endif
+#ifndef d_is_reg
+#define d_is_reg(d) ((d)->d_inode && S_ISREG((d)->d_inode->i_mode))
+#endif
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 12, 0)
+#include <linux/vmalloc.h>
+static inline void *ksu_kvcalloc(size_t n, size_t size, gfp_t flags)
+{
+    void *ret;
+    if (size != 0 && n > SIZE_MAX / size)
+        return NULL;
+    ret = kcalloc(n, size, flags | __GFP_NOWARN);
+    if (!ret)
+        ret = vzalloc(n * size);
+    return ret;
+}
+#define kvcalloc ksu_kvcalloc
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 17, 0)
+#include <linux/ktime.h>
+#define ktime_get_ns() ktime_to_ns(ktime_get())
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 15, 0)
+#define seq_has_overflowed(m) ((m)->count == (m)->size)
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 11, 0)
+#define replace_fops(f, fops) do { struct file *__f = (f); fops_put(__f->f_op); __f->f_op = fops_get(fops); } while (0)
+#endif
+
+#ifndef KERNEL_PARAM_OPS_FL_NOARG
+#define KERNEL_PARAM_OPS_FL_NOARG 0
+#endif
+
+#ifndef __nocfi
+#define __nocfi
+#endif
+
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 9, 0)) && (LINUX_VERSION_CODE < KERNEL_VERSION(4, 10, 0)) ||              \
+    (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 14, 0)) && (LINUX_VERSION_CODE < KERNEL_VERSION(4, 15, 0))
+#ifdef HISI_SELINUX_EBITMAP_RO
+#define CONFIG_IS_HW_HISI
+#endif
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 10, 0) || defined(CONFIG_IS_HW_HISI) ||                                     \
+    defined(CONFIG_KSU_ALLOWLIST_WORKAROUND)
+
+extern int install_session_keyring_to_cred(struct cred *cred, struct key *keyring);
+static struct key *init_session_keyring = NULL;
+
+static int install_session_keyring(struct key *keyring)
+{
+    struct cred *new;
+    int ret;
+
+    new = prepare_creds();
+    if (!new)
+        return -ENOMEM;
+
+    ret = install_session_keyring_to_cred(new, keyring);
+    if (ret < 0) {
+        abort_creds(new);
+        return ret;
+    }
+
+    return commit_creds(new);
+}
+
+struct file *ksu_filp_open_compat(const char *filename, int flags, umode_t mode)
+{
+    if (init_session_keyring != NULL && !current_cred()->session_keyring && (current->flags & PF_WQ_WORKER)) {
+        pr_info("installing init session keyring for older kernel\n");
+        install_session_keyring(init_session_keyring);
+    }
+
+    return filp_open(filename, flags, mode);
+}
+#define filp_open ksu_filp_open_compat
+#endif
+
+#ifndef VERIFY_READ
+#define ksu_access_ok(addr, size) access_ok(addr, size)
+#else
+#define ksu_access_ok(addr, size) access_ok(VERIFY_READ, addr, size)
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 2, 0) // caller is reponsible for sanity!
+static inline void ksu_zeroed_strncpy(char *dest, const char *src, size_t count)
+{
+    // this is actually faster due to dead store elimination
+    // count - 1 as implicit null termination
+    __builtin_memset(dest, 0, count);
+    __builtin_strncpy(dest, src, count - 1);
+}
+#define strscpy ksu_zeroed_strncpy
+#define strscpy_pad ksu_zeroed_strncpy
+#endif
+
+static inline long __strncpy_from_user_nofault(char *dst, const void __user *unsafe_addr, long count)
+{
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 8, 0) || defined(KSU_HAS_STRNCPY_FROM_USER_NOFAULT)
+    return strncpy_from_user_nofault(dst, unsafe_addr, count);
+#elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0)
+    return strncpy_from_unsafe_user(dst, unsafe_addr, count);
+#else
+    mm_segment_t old_fs = get_fs();
+    long ret;
+
+    if (unlikely(count <= 0))
+        return 0;
+
+    set_fs(USER_DS);
+    pagefault_disable();
+    ret = strncpy_from_user(dst, unsafe_addr, count);
+    pagefault_enable();
+    set_fs(old_fs);
+
+    if (ret >= count) {
+        ret = count;
+        dst[ret - 1] = '\0';
+    } else if (ret > 0) {
+        ret++;
+    }
+
+    return ret;
+#endif
+}
+
+long ksu_strncpy_from_user_nofault(char *dst, const void __user *unsafe_addr, long count)
+{
+    long ret = __strncpy_from_user_nofault(dst, unsafe_addr, count);
+
+    if (likely(ret >= 0))
+        return ret;
+    if (unlikely(!ksu_access_ok(unsafe_addr, count)))
+        return -EFAULT;
+
+    ret = strncpy_from_user(dst, unsafe_addr, count);
+    if (ret >= count) {
+        ret = count;
+        dst[ret - 1] = '\0';
+    } else if (ret >= 0) {
+        ret++;
+    }
+
+    return ret;
+}
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 14, 0)
+// https://elixir.bootlin.com/linux/v4.14.336/source/fs/read_write.c#L418
+ssize_t ksu_kernel_read_compat(struct file *p, void *buf, size_t count, loff_t *pos)
+{
+    mm_segment_t old_fs;
+    old_fs = get_fs();
+    set_fs(get_ds());
+    ssize_t result = vfs_read(p, (void __user *)buf, count, pos);
+    set_fs(old_fs);
+    return result;
+}
+// https://elixir.bootlin.com/linux/v4.14.336/source/fs/read_write.c#L512
+ssize_t ksu_kernel_write_compat(struct file *p, const void *buf, size_t count, loff_t *pos)
+{
+    mm_segment_t old_fs;
+    old_fs = get_fs();
+    set_fs(get_ds());
+    ssize_t res = vfs_write(p, (__force const char __user *)buf, count, pos);
+    set_fs(old_fs);
+    return res;
+}
+#define kernel_read ksu_kernel_read_compat
+#define kernel_write ksu_kernel_write_compat
+#endif // < 4.14
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 12, 0)
+static inline void *ksu_kvmalloc(size_t size, gfp_t flags)
+{
+    void *buf = kmalloc(size, flags);
+    if (!buf)
+        buf = vmalloc(size);
+
+    return buf;
+}
+
+static inline void ksu_kvfree(void *buf)
+{
+    if (is_vmalloc_addr(buf))
+        vfree(buf);
+    else
+        kfree(buf);
+}
+
+static inline void *ksu_kvmalloc_array(size_t n, size_t size, gfp_t flags)
+{
+    if (size && n > ((size_t)-1) / size)
+        return NULL;
+    return ksu_kvmalloc(n * size, flags);
+}
+
+#define kvmalloc ksu_kvmalloc
+#define kvmalloc_array ksu_kvmalloc_array
+#define kvfree ksu_kvfree
+#endif
+
+// for supercalls.c fd install tw
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 7, 0)
+#ifndef TWA_RESUME
+#define TWA_RESUME 1
+#endif
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 7, 0)
+#define close_fd sys_close
+#endif
+
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0) && LINUX_VERSION_CODE < KERNEL_VERSION(5, 11, 0)
+#include <linux/fdtable.h>
+__weak int close_fd(unsigned fd)
+{
+    // this is ksys_close, but that shit is inline
+    // its problematic to cascade a weak symbol for it
+    return __close_fd(current->files, fd);
+}
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 1, 0) && !defined(KSU_HAS_SELINUX_INODE)
+static inline struct inode_security_struct *selinux_inode(const struct inode *inode)
+{
+    return inode->i_security;
+}
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 1, 0) && !defined(KSU_HAS_SELINUX_CRED)
+static inline struct task_security_struct *selinux_cred(const struct cred *cred)
+{
+    return cred->security;
+}
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 15, 0)
+__weak void groups_sort(struct group_info *group_info)
+{
+} // no-op
+#endif
+
+#ifndef U16_MAX
+#define U16_MAX ((u16)(~0U))
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 12, 0) && !defined(EPOLLIN)
+#define EPOLLIN 0x00000001
+#define EPOLLPRI 0x00000002
+#define EPOLLOUT 0x00000004
+#define EPOLLERR 0x00000008
+#define EPOLLHUP 0x00000010
+#define EPOLLRDNORM 0x00000040
+#define EPOLLRDBAND 0x00000080
+#define EPOLLWRNORM 0x00000100
+#define EPOLLWRBAND 0x00000200
+#define EPOLLMSG 0x00000400
+#define EPOLLRDHUP 0x00002000
+#endif // < 4.12 && !EPOLLIN
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 15, 0)
+#define task_ppid_nr(a) (pid_t) sys_getppid()
+#endif
+
+// WARNING: no overflow safety!
+#ifndef struct_size
+#define struct_size(p, member, n) (sizeof(*(p)) + (n) * sizeof(*(p)->member))
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 12, 0)
+#ifndef ALIGN_DOWN
+#define ALIGN_DOWN(x, a) __ALIGN_KERNEL((x) - ((a) - 1), (a))
+#endif
+#endif
+
+#ifndef untagged_addr
+#define untagged_addr(addr) (addr)
+#endif
+
+#ifndef check_add_overflow
+#define check_add_overflow(a, b, d)                                                                                    \
+    ({                                                                                                                 \
+        typeof(a) _a = (a);                                                                                            \
+        typeof(b) _b = (b);                                                                                            \
+        typeof(*(d)) _res = _a + _b;                                                                                   \
+        *(d) = _res;                                                                                                   \
+        _res < _a;                                                                                                     \
+    })
+#endif
+
+#ifndef in_compat_syscall
+#define in_compat_syscall() is_compat_task()
+#endif
+
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 3, 0) || defined(KSU_HAS_MODERN_STATIC_KEY_INTERFACE)
+#define KSU_COMPAT_USE_STATIC_KEY
+#endif
+
+/*
+ * KPM (extension/kpm) and the CPU spoof extension rely on kernel interfaces
+ * that are only supported on 5.10+. Compile their call sites out entirely
+ * below that, regardless of CONFIG_KPM, so 3.x/4.x/5.4 trees never pull in
+ * their headers, code or runtime hooks.
+ */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
+#define KSU_CAN_USE_CPU_SPOOF
+#endif
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 4, 0)
+#define KSU_CAN_USE_KPM
+#endif
+
+#endif

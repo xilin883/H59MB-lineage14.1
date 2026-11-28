@@ -1,0 +1,55 @@
+diff --git a/services/camera/libcameraservice/device1/CameraHardwareInterface.h b/services/camera/libcameraservice/device1/CameraHardwareInterface.h
+index 1eff60f..658d6e5 100644
+--- a/services/camera/libcameraservice/device1/CameraHardwareInterface.h
++++ b/services/camera/libcameraservice/device1/CameraHardwareInterface.h
+@@ -123,6 +123,21 @@ public:
+             ALOGE("Could not open camera %s: %d", mName.string(), rc);
+             return rc;
+         }
++        if (mDevice && mDevice->ops) {
++            void **raw = (void **)mDevice->ops;
++            static auto yunos_cb_noop = +[](void *, void *) {};
++            if (raw[2]) {
++                ((void (*)(struct camera_device *, void *, void *))raw[2])(
++                    mDevice, (void *)yunos_cb_noop, nullptr);
++            }
++            void **dst = (void **)&mFixedOps;
++            dst[0] = raw[0];
++            dst[1] = raw[1];
++            for (int i = 2; i <= 22; i++) {
++                dst[i] = raw[i + 1];
++            }
++            mDevice->ops = &mFixedOps;
++        }
+         initHalPreviewWindow();
+         return rc;
+     }
+@@ -441,12 +456,14 @@ public:
+         CameraParameters parms;
+         if (mDevice->ops->get_parameters) {
+             char *temp = mDevice->ops->get_parameters(mDevice);
+-            String8 str_parms(temp);
+-            if (mDevice->ops->put_parameters)
+-                mDevice->ops->put_parameters(mDevice, temp);
+-            else
+-                free(temp);
+-            parms.unflatten(str_parms);
++            if (temp != NULL && (uintptr_t)temp < (uintptr_t)-4095) {
++                String8 str_parms(temp);
++                if (mDevice->ops->put_parameters)
++                    mDevice->ops->put_parameters(mDevice, temp);
++                else
++                    free(temp);
++                parms.unflatten(str_parms);
++            }
+         }
+         return parms;
+     }
+@@ -485,6 +502,7 @@ public:
+ 
+ private:
+     camera_device_t *mDevice;
++    camera_device_ops_t mFixedOps;
+     String8 mName;
+ 
+     static void __notify_cb(int32_t msg_type, int32_t ext1,

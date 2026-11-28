@@ -1,0 +1,107 @@
+/* Copyright (c) 2016, The Linux Foundation. All rights reserved.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 and
+ * only version 2 as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+/*---------------------------------------------------------------------------
+ * st7701 fwvga cmi video mode dsi panel.
+ * Data recovered from the stock Changhong C02 (H59MB) appended DTB
+ * (qcom,mdss_dsi_st7701_fwvga_cmi_video node).
+ *---------------------------------------------------------------------------*/
+
+&mdss_mdp {
+	dsi_st7701_fwvga_cmi_vid: qcom,mdss_dsi_st7701_fwvga_cmi_video {
+		qcom,mdss-dsi-panel-name = "st7701 fwvga cmi video mode dsi panel";
+		qcom,mdss-dsi-panel-controller = <&mdss_dsi0>;
+		qcom,mdss-dsi-panel-type = "dsi_video_mode";
+		qcom,mdss-dsi-panel-destination = "display_1";
+		qcom,mdss-dsi-panel-framerate = <60>;
+		qcom,mdss-dsi-virtual-channel-id = <0>;
+		qcom,mdss-dsi-stream = <0>;
+		qcom,mdss-dsi-panel-width = <480>;
+		qcom,mdss-dsi-panel-height = <854>;
+		qcom,mdss-dsi-h-front-porch = <20>;
+		qcom,mdss-dsi-h-back-porch = <86>;
+		qcom,mdss-dsi-h-pulse-width = <4>;
+		qcom,mdss-dsi-h-sync-skew = <0>;
+		qcom,mdss-dsi-v-front-porch = <20>;
+		qcom,mdss-dsi-v-pulse-width = <4>;
+		qcom,mdss-dsi-v-back-porch = <16>;
+		qcom,mdss-dsi-h-left-border = <0>;
+		qcom,mdss-dsi-h-right-border = <0>;
+		qcom,mdss-dsi-v-top-border = <0>;
+		qcom,mdss-dsi-v-bottom-border = <0>;
+		qcom,mdss-dsi-bpp = <24>;
+		qcom,mdss-dsi-color-order = "rgb_swap_rgb";
+		qcom,mdss-dsi-underflow-color = <0xff>;
+		qcom,mdss-dsi-border-color = <0>;
+		qcom,mdss-dsi-on-command = [
+			29 01 00 00 78 00 02 01 00
+			29 01 00 00 00 00 06 ff 77 01 00 00 11
+			29 01 00 00 00 00 02 d1 11
+			29 01 00 00 78 00 02 11 00
+			29 01 00 00 00 00 06 ff 77 01 00 00 10
+			29 01 00 00 00 00 03 c0 e9 03
+			29 01 00 00 00 00 03 c1 0d 02
+			29 01 00 00 00 00 03 c2 01 06
+			29 01 00 00 00 00 11 b0 00 07 93 13 19 0b 0b 09 08 1f 08 15 11 0f 18 17
+			29 01 00 00 00 00 11 b1 00 07 92 12 15 09 08 09 09 1f 07 15 11 15 18 17
+			29 01 00 00 00 00 06 ff 77 01 00 00 11
+			29 01 00 00 00 00 02 b0 51
+			29 01 00 00 00 00 02 b1 4d
+			29 01 00 00 00 00 02 b2 07
+			29 01 00 00 00 00 02 b3 80
+			29 01 00 00 00 00 02 b5 47
+			29 01 00 00 00 00 02 b7 85
+			29 01 00 00 00 00 02 b8 20
+			29 01 00 00 00 00 02 c1 78
+			29 01 00 00 00 00 02 c2 78
+			29 01 00 00 64 00 02 d0 88
+			29 01 00 00 00 00 04 e0 00 00 02
+			29 01 00 00 00 00 0c e1 02 00 00 00 01 00 00 00 00 40 40
+			29 01 00 00 00 00 0e e2 33 33 34 34 62 00 63 00 61 00 64 00 00
+			29 01 00 00 00 00 05 e3 00 00 33 33
+			29 01 00 00 00 00 03 e4 44 44
+			29 01 00 00 00 00 11 e5 04 6b a0 a0 06 6b a0 a0 08 6b a0 a0 0a 6b a0 a0
+			29 01 00 00 00 00 05 e6 00 00 33 33
+			29 01 00 00 00 00 03 e7 44 44
+			29 01 00 00 00 00 11 e8 03 6b a0 a0 05 6b a0 a0 07 6b a0 a0 09 6b a0 a0
+			29 01 00 00 00 00 08 eb 02 00 39 39 88 33 10
+			29 01 00 00 00 00 03 ec 02 00
+			29 01 00 00 00 00 11 ed ff 04 56 7f 89 f2 ff 3f f3 ff 2f 98 f7 65 40 ff
+			29 01 00 00 00 00 06 ff 77 01 00 00 00
+			29 01 00 00 00 00 02 35 00
+			05 01 00 00 32 00 02 29 00
+			];
+		qcom,mdss-dsi-off-command = [05 01 00 00 32 00 02 28 00
+			05 01 00 00 32 00 02 10 00];
+		qcom,mdss-dsi-on-command-state = "dsi_lp_mode";
+		qcom,mdss-dsi-off-command-state = "dsi_hs_mode";
+		qcom,mdss-dsi-h-sync-pulse = <1>;
+		qcom,mdss-dsi-traffic-mode = "burst_mode";
+		qcom,mdss-dsi-lane-map = "lane_map_0123";
+		qcom,mdss-dsi-bllp-eof-power-mode;
+		qcom,mdss-dsi-bllp-power-mode;
+		qcom,mdss-dsi-lane-0-state;
+		qcom,mdss-dsi-lane-1-state;
+		qcom,mdss-dsi-panel-timings = [5b 1a 12 00 40 42 16 1e 13 03 04 00];
+		qcom,mdss-dsi-t-clk-post = <0x04>;
+		qcom,mdss-dsi-t-clk-pre = <0x1b>;
+		qcom,mdss-dsi-bl-min-level = <0>;
+		qcom,mdss-dsi-bl-max-level = <255>;
+		qcom,mdss-dsi-dma-trigger = "trigger_sw";
+		qcom,mdss-dsi-mdp-trigger = "none";
+		qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_pwm";
+		qcom,mdss-dsi-bl-pmic-pwm-frequency = <30>;
+		qcom,mdss-dsi-bl-pmic-bank-select = <0>;
+		qcom,mdss-dsi-pwm-gpio = <&pm8909_mpps 2 0>;
+		qcom,mdss-dsi-reset-sequence = <1 20>, <0 20>, <1 20>;
+	};
+};

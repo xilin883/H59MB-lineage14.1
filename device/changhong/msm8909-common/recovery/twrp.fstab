@@ -1,0 +1,17 @@
+# TWRP fstab for Changhong C02 (H59MB) - MSM8909
+# mount point	fstype	device						flags
+
+/boot		emmc	/dev/block/bootdevice/by-name/boot		flags=display="Boot";backup=1;flashimg=1
+/recovery	emmc	/dev/block/bootdevice/by-name/recovery		flags=display="Recovery";backup=1;flashimg=1
+/system		ext4	/dev/block/bootdevice/by-name/system		flags=display="System";backup=1;wipeingui
+/cache		ext4	/dev/block/bootdevice/by-name/cache		flags=display="Cache";backup=1;wipeingui;wipeduringfactoryreset
+/data		ext4	/dev/block/bootdevice/by-name/userdata		flags=display="Data";backup=1;wipeingui;wipeduringfactoryreset
+/persist	ext4	/dev/block/bootdevice/by-name/persist		flags=display="Persist";backup=1
+/misc		emmc	/dev/block/bootdevice/by-name/misc		flags=display="Misc"
+/firmware	vfat	/dev/block/bootdevice/by-name/modem		flags=display="Firmware";fsflags=ro
+/oem		emmc	/dev/block/bootdevice/by-name/oem		flags=display="OEM";backup=1
+/splash		emmc	/dev/block/bootdevice/by-name/splash		flags=display="Splash";backup=1
+
+# Removable storage
+/external_sd	auto	/dev/block/mmcblk1p1	/dev/block/mmcblk1	flags=display="MicroSD";storage;wipeingui;removable
+/usb_otg	auto	/dev/block/sda1		/dev/block/sda		flags=display="USB-OTG";storage;wipeingui;removable

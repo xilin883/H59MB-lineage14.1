@@ -1,0 +1,10 @@
+allow cameraserver camera_socket:sock_file { write };
+
+# Legacy HAL1 integration: on this device cameraserver is merged into
+# mediaserver (see the build warning "Target has integrated cameraserver
+# into mediaserver"), so the QCamera HAL runs in the mediaserver domain.
+# It must be able to traverse /data/misc/camera and write the cam_socket
+# to reach mm-qcamera-daemon; without this, camera open returns -ENODEV.
+allow mediaserver camera_data_file:dir create_dir_perms;
+allow mediaserver camera_data_file:file create_file_perms;
+allow mediaserver camera_socket:sock_file { read write getattr ioctl };

@@ -1,0 +1,2 @@
+# Allow netmgrd dac_override for interface setup
+allow netmgrd self:capability dac_override;

@@ -1,0 +1,2 @@
+# Allow hci_qcomm_init to create sockets (needed for UART BT init)
+allow bluetooth_loader self:socket create_socket_perms;
