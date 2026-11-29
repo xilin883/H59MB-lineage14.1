@@ -112,5 +112,6 @@ The manager APK is bundled at  + "xtras/ksu/SukiSU-v4.3.0-r2.apk" +  (v4.3.0-r2
 - [SukiSU](https://github.com/SukiSU-Nova/SukiSU-Nova) / [KernelSU](https://github.com/tiann/KernelSU): kernel-based root
 - [AOSP / CAF msm-3.10](https://source.android.com/): kernel base
 - [TWRP](https://github.com/TeamWin/Team-Win-Recovery-Project): recovery and flashing tool
+- YunOS stock firmware: source of the camera HAL and blobs
 
 Pull requests and issues are welcome.

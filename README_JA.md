@@ -112,5 +112,6 @@ Changhong C02（コードネーム `H59MB`、MSM8909 / ARMv7 / 480×854 / 1GB RA
 - [SukiSU](https://github.com/SukiSU-Nova/SukiSU-Nova) / [KernelSU](https://github.com/tiann/KernelSU)：カーネル root ソリューション
 - [AOSP / CAF msm-3.10](https://source.android.com/)：カーネルベース
 - [TWRP](https://github.com/TeamWin/Team-Win-Recovery-Project)：リカバリ／フラッシュ用ツール
+- YunOS 純正ファームウェア：カメラ HAL と blobs の提供元
 
 PR や Issue は歓迎します。
