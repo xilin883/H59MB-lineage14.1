@@ -112,5 +112,6 @@
 - [LineageOS](https://github.com/LineageOS)：上游 ROM 与通用设备树参考
 - [SukiSU](https://github.com/SukiSU-Nova/SukiSU-Nova) / [KernelSU](https://github.com/tiann/KernelSU)：内核 root 方案
 - [AOSP / CAF msm-3.10](https://source.android.com/)：内核源码基础
+- [TWRP](https://github.com/TeamWin/Team-Win-Recovery-Project)：恢复/刷机工具
 
 欢迎提交 PR 或 Issue。

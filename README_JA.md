@@ -111,5 +111,6 @@ Changhong C02（コードネーム `H59MB`、MSM8909 / ARMv7 / 480×854 / 1GB RA
 - [LineageOS](https://github.com/LineageOS)：上流 ROM と共通デバイスツリー
 - [SukiSU](https://github.com/SukiSU-Nova/SukiSU-Nova) / [KernelSU](https://github.com/tiann/KernelSU)：カーネル root ソリューション
 - [AOSP / CAF msm-3.10](https://source.android.com/)：カーネルベース
+- [TWRP](https://github.com/TeamWin/Team-Win-Recovery-Project)：リカバリ／フラッシュ用ツール
 
 PR や Issue は歓迎します。
