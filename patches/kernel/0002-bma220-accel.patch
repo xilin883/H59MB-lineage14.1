@@ -1,0 +1,20 @@
+diff --git a/drivers/input/misc/bma2x2.c b/drivers/input/misc/bma2x2.c
+index 99470709..9eb97326 100644
+--- a/drivers/input/misc/bma2x2.c
++++ b/drivers/input/misc/bma2x2.c
+@@ -1271,6 +1271,7 @@
+ #define BMA222E_CHIP_ID 0XF8
+ #define BMA280_CHIP_ID 0XFB
+ #define BMA355_CHIP_ID 0XEA
++#define BMA220_CHIP_ID 0XDD
+ 
+ #define BMA255_TYPE 0
+ #define BMA250E_TYPE 1
+@@ -1433,6 +1434,7 @@ static const struct bma2x2_type_map_t sensor_type_map[] = {
+ 	{BMA355_CHIP_ID, BMA255_TYPE, "BMA355", "0.00957031"},
+ 	{BMA250E_CHIP_ID, BMA250E_TYPE, "BMA250E", "0.03828125"},
+ 	{BMA222E_CHIP_ID, BMA222E_TYPE, "BMA222E", "0.153125"},
++	{BMA220_CHIP_ID, BMA222E_TYPE, "BMA220", "0.153125"},
+ 	{BMA280_CHIP_ID, BMA280_TYPE, "BMA280", "0.00239258"},
+ 
+ };

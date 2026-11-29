@@ -29,6 +29,7 @@
 
    # 内核补丁与新增文件（含 KernelSU、ST7701 面板 dtsi、h59mb_defconfig）
    git -C kernel/changhong/H59MB apply patches/kernel/0001-h59mb-kernel.patch
+   git -C kernel/changhong/H59MB apply patches/kernel/0002-bma220-accel.patch
    cp -a patches/kernel/files/. kernel/changhong/H59MB/
    ```
 
@@ -42,11 +43,12 @@
 
 ## 适配状态与踩坑记录
 
-Wi-Fi、蓝牙、双卡 RIL、音频均已正常工作。以下是移植过程中主要解决的问题：
+Wi-Fi、蓝牙、双卡 RIL、音频均已正常工作。以下是移植过程中主要解决的问题（另：本机硬件只有加速度计，光感/磁力计未焊，AP3426/AK09911 节点已从 DT 移除）：
 
 * **相机**：复用原厂 YunOS 的 `camera.msm8909.so`（HAL1），在 `CameraHardwareInterface.h` 中补入 `set_yunos_CallBacks` 修正 YunOS 造成的 4 字节偏移。
 * **闪光灯**：`SL610W1D`，在 DTS 中补全 `led_flash0` / `flashlight` 节点，恢复 `CameraFlashlight` 检测。
 * **热重启死锁**：移除 `dbg_step()` 往 `misc` 分区（`mmcblk0p13`）写日志的逻辑（关机阶段 mmc 已经 shutdown，`O_SYNC` 写入会直接卡死）。
+* **加速度计**：`bosch@0a` 实际焊的是 **BMA220**（chip_id `0xDD`），而内核里 bma2x2 驱动只认 `0xFA/0xF9/0xF8/0xFB/0xEA`，probe 报 `mismatch chip_id:221`。在 `bma2x2.c` 的 `sensor_type_map` 中补入 BMA220（按 BMA222E 类型/分辨率 `0.153125`）后，`bma2x2-accel` 正常注册，自动旋转恢复。详见 `patches/kernel/0002-bma220-accel.patch`。
 * **SELinux**：`user` 版下全程 Enforcing。由于 legacy HAL1 合并进了 `mediaserver`，已放行其对 `/data/misc/camera` 的访问；`kernel.te` 的 misc 规则与 TWRP 的 `permissive recovery` 仅限定在 `userdebug` 生效。
 * **锁屏壁纸**：开启 `persist.sys.force_highendgfx=true`，防止 1GB 内存触发低内存模式导致 SystemUI 把锁屏和通知栏刷成纯黑；预装 `SetKeyguardWallpaper` 助手。
 * **实体按键**：配置 `qemu.hw.mainkeys=1` + `synaptics.kl`（`BACK` / `MENU` / `HOME`），关闭屏幕虚拟导航栏。
