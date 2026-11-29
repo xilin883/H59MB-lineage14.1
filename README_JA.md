@@ -4,6 +4,7 @@
 
 Changhong C02（コードネーム `H59MB`、MSM8909 / ARMv7 / 480×854 / 1GB RAM）向け LineageOS 14.1（Android 7.1.2）移植リポジトリです。
 
+[![最新发行](https://img.shields.io/github/v/release/xilin883/H59MB-lineage14.1?label=Release&logo=github)](https://github.com/xilin883/H59MB-lineage14.1/releases/latest)
 [![LineageOS](https://img.shields.io/badge/LineageOS-14.1-167C80.svg?logo=lineageos)](https://lineageos.org/)
 [![Android](https://img.shields.io/badge/Android-7.1.2-3DDC84.svg?logo=android)](https://www.android.com/)
 [![Kernel](https://img.shields.io/badge/Kernel-3.10.107-blue.svg?logo=linux)](https://www.kernel.org/)
