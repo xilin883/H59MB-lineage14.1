@@ -1,6 +1,6 @@
 # 长虹 C02 (H59MB) LineageOS 14.1
 
-**简体中文** |
+[简体中文](README.md) | [English](README_EN.md) | [日本語](README_JA.md)
 
 长虹 C02（代号 `H59MB`，MSM8909 / ARMv7 / 480×854 / 1GB RAM）的 LineageOS 14.1（Android 7.1.2）移植仓库。
 
