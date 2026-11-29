@@ -70,6 +70,13 @@
 | `0002-bma220-accel.patch` | bma2x2 驱动新增 BMA220（`0xDD`）支持，修复加速度计 |
 | `frameworks_av/0001-...` | `CameraHardwareInterface.h` 补 `set_yunos_CallBacks`，修正 YunOS HAL1 的 4 字节偏移 |
 
+## SukiSU 管理器
+
+管理器 APK 已预置在  + "xtras/ksu/SukiSU-v4.3.0-r2.apk" + （v4.3.0-r2 / 41150-6）：
+
+- 签名证书 SHA-256 为  + "40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc" + （"ssu_fixed local re-sign"），与本仓库内核  + "drivers/kernelsu" +  中  + "pk_sign_keys[]" +  白名单一致；
+- 安装后打开即可管理 root；若换用其他签名/版本的管理器，内核会拒绝识别。
+
 ## 故障排除
 
 1. **自动旋转不工作？**  

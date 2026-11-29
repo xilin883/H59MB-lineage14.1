@@ -70,6 +70,13 @@ LineageOS 14.1 (Android 7.1.2) port for the Changhong C02 (codename `H59MB`, MSM
 | `0002-bma220-accel.patch` | Adds BMA220 (`0xDD`) support to the bma2x2 driver |
 | `frameworks_av/0001-...` | `set_yunos_CallBacks` in `CameraHardwareInterface.h`, fixing the 4-byte YunOS HAL1 offset |
 
+## SukiSU Manager
+
+The manager APK is bundled at  + "xtras/ksu/SukiSU-v4.3.0-r2.apk" +  (v4.3.0-r2 / 41150-6):
+
+- Signing certificate SHA-256:  + "40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc" +  ("ssu_fixed local re-sign"), matching the kernel allowlist  + "pk_sign_keys[]" +  in  + "drivers/kernelsu" + ;
+- Install and open it to manage root. A manager with another signature/version will be rejected by the kernel.
+
 ## Troubleshooting
 
 1. **Auto-rotate not working?**  

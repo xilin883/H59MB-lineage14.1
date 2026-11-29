@@ -70,6 +70,13 @@ Changhong C02（コードネーム `H59MB`、MSM8909 / ARMv7 / 480×854 / 1GB RA
 | `0002-bma220-accel.patch` | bma2x2 ドライバに BMA220（`0xDD`）サポートを追加 |
 | `frameworks_av/0001-...` | `CameraHardwareInterface.h` に `set_yunos_CallBacks` を追加し、YunOS HAL1 の 4 バイトオフセットを修正 |
 
+## SukiSU マネージャー
+
+マネージャー APK は  + "xtras/ksu/SukiSU-v4.3.0-r2.apk" + （v4.3.0-r2 / 41150-6）に同梱されています：
+
+- 署名証明書 SHA-256 は  + "40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc" + （"ssu_fixed local re-sign"）で、カーネル  + "drivers/kernelsu" +  の  + "pk_sign_keys[]" +  ホワイトリストと一致します；
+- インストールして起動するだけで root を管理できます。別署名・別バージョンのマネージャーはカーネルに拒否されます。
+
 ## トラブルシューティング
 
 1. **自動回転が動かない？**  
