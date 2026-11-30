@@ -1,6 +1,6 @@
 # Changhong C02 (H59MB) LineageOS 14.1
 
-[简体中文](README.md) | [English](README_EN.md)
+[简体中文](README.md) | [English](README_EN.md) | [日本語](README_JA.md)
 
 Changhong C02（コードネーム `H59MB`、MSM8909 / ARMv7 / 480×854 / 1GB RAM）向け LineageOS 14.1（Android 7.1.2）移植リポジトリです。
 
@@ -73,9 +73,9 @@ Changhong C02（コードネーム `H59MB`、MSM8909 / ARMv7 / 480×854 / 1GB RA
 
 ## SukiSU マネージャー
 
-マネージャー APK は  + "xtras/ksu/SukiSU-v4.3.0-r2.apk" + （v4.3.0-r2 / 41150-6）に同梱されています：
+マネージャー APK は `extras/ksu/SukiSU-v4.3.0-r2.apk`（v4.3.0-r2 / 41150-6）に同梱されています：
 
-- 署名証明書 SHA-256 は  + "40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc" + （"ssu_fixed local re-sign"）で、カーネル  + "drivers/kernelsu" +  の  + "pk_sign_keys[]" +  ホワイトリストと一致します；
+- 署名証明書 SHA-256 は `a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc`（"ssu_fixed local re-sign"）で、カーネル `drivers/kernelsu` の `apk_sign_keys[]` ホワイトリストと一致します；
 - インストールして起動するだけで root を管理できます。別署名・別バージョンのマネージャーはカーネルに拒否されます。
 
 ## トラブルシューティング
