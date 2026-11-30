@@ -1,6 +1,6 @@
 # Changhong C02 (H59MB) LineageOS 14.1
 
-[简体中文](README.md) | [日本語](README_JA.md)
+[简体中文](README.md) | [English](README_EN.md) | [日本語](README_JA.md)
 
 LineageOS 14.1 (Android 7.1.2) port for the Changhong C02 (codename `H59MB`, MSM8909 / ARMv7 / 480×854 / 1GB RAM).
 
@@ -73,9 +73,9 @@ LineageOS 14.1 (Android 7.1.2) port for the Changhong C02 (codename `H59MB`, MSM
 
 ## SukiSU Manager
 
-The manager APK is bundled at  + "xtras/ksu/SukiSU-v4.3.0-r2.apk" +  (v4.3.0-r2 / 41150-6):
+The manager APK is bundled at `extras/ksu/SukiSU-v4.3.0-r2.apk` (v4.3.0-r2 / 41150-6):
 
-- Signing certificate SHA-256:  + "40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc" +  ("ssu_fixed local re-sign"), matching the kernel allowlist  + "pk_sign_keys[]" +  in  + "drivers/kernelsu" + ;
+- Signing certificate SHA-256: `a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc` ("ssu_fixed local re-sign"), matching the kernel allowlist `apk_sign_keys[]` in `drivers/kernelsu`;
 - Install and open it to manage root. A manager with another signature/version will be rejected by the kernel.
 
 ## Troubleshooting

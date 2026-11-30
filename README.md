@@ -73,9 +73,9 @@
 
 ## SukiSU 管理器
 
-管理器 APK 已预置在  + "xtras/ksu/SukiSU-v4.3.0-r2.apk" + （v4.3.0-r2 / 41150-6）：
+管理器 APK 已预置在 `extras/ksu/SukiSU-v4.3.0-r2.apk`（v4.3.0-r2 / 41150-6）：
 
-- 签名证书 SHA-256 为  + "40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc" + （"ssu_fixed local re-sign"），与本仓库内核  + "drivers/kernelsu" +  中  + "pk_sign_keys[]" +  白名单一致；
+- 签名证书 SHA-256 为 `a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc`（"ssu_fixed local re-sign"），与本仓库内核 `drivers/kernelsu` 中 `apk_sign_keys[]` 白名单一致；
 - 安装后打开即可管理 root；若换用其他签名/版本的管理器，内核会拒绝识别。
 
 ## 故障排除
